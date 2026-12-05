@@ -14,6 +14,7 @@ resource "azurerm_storage_account" "tfstate" {
   min_tls_version                 = "TLS1_2"
   allow_nested_items_to_be_public = false
   shared_access_key_enabled       = false
+  public_network_access = "Enabled"
   blob_properties {
     versioning_enabled = true
 
@@ -29,5 +30,14 @@ resource "azurerm_storage_account" "tfstate" {
   lifecycle {
     prevent_destroy = true
 
+  }
+}
+
+resource "azurerm_storage_container" "tfstate" {
+  name                  = "tfstate"
+  storage_account_id    = azurerm_storage_account.tfstate.id
+  container_access_type = "private"
+  lifecycle {
+    prevent_destroy = true
   }
 }
