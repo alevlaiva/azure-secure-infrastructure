@@ -14,7 +14,7 @@ resource "azurerm_storage_account" "tfstate" {
   min_tls_version                 = "TLS1_2"
   allow_nested_items_to_be_public = false
   shared_access_key_enabled       = false
-  public_network_access = "Enabled"
+  public_network_access           = "Enabled"
   blob_properties {
     versioning_enabled = true
 
@@ -41,3 +41,17 @@ resource "azurerm_storage_container" "tfstate" {
     prevent_destroy = true
   }
 }
+
+resource "azurerm_resource_group" "lab" {
+  name     = "rg-lab-dev"
+  location = "spaincentral"
+  tags     = merge(local.common_tags, { role = "lab-workload" })
+}
+
+resource "azurerm_user_assigned_identity" "pipeline" {
+  location            = azurerm_resource_group.tfstate.location
+  name                = "id-pipeline"
+  resource_group_name = azurerm_resource_group.tfstate.name
+  tags                = merge(local.common_tags, { role = "pipeline-identity" })
+}
+
