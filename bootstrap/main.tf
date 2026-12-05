@@ -55,3 +55,17 @@ resource "azurerm_user_assigned_identity" "pipeline" {
   tags                = merge(local.common_tags, { role = "pipeline-identity" })
 }
 
+
+resource "azurerm_role_assignment" "pipeline" {
+  scope                = azurerm_resource_group.lab.id
+  role_definition_name = "Contributor"
+  principal_id         = azurerm_user_assigned_identity.pipeline.principal_id
+  principal_type       = "ServicePrincipal"
+}
+
+resource "azurerm_role_assignment" "tfstate" {
+  scope                = azurerm_storage_container.tfstate.id
+  role_definition_name = "Storage Blob Data Contributor"
+  principal_id         = azurerm_user_assigned_identity.pipeline.principal_id
+  principal_type       = "ServicePrincipal"
+}
