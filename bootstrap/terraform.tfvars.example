@@ -1,0 +1,9 @@
+# Copy this file to terraform.tfvars (gitignored) and replace the placeholders.
+# Both values come from the Azure DevOps service connection draft:
+# Project settings > Service connections > <your service connection>.
+
+# OIDC issuer: Entra ID for your tenant
+federation_issuer = "https://login.microsoftonline.com/<tenant-id>/v2.0"
+
+# Subject identifier: the service connection that may sign in as id-pipeline
+federation_subject = "/eid1/c/pub/t/<encoded-tenant-id>/a/<encoded-app-id>/sc/<organization-id>/<service-connection-id>"

@@ -98,3 +98,11 @@ resource "azurerm_federated_identity_credential" "pipeline" {
   user_assigned_identity_id = azurerm_user_assigned_identity.pipeline.id
   subject                   = var.federation_subject
 }
+
+resource "azurerm_management_lock" "tfstate" {
+  name       = "lock-rg-tfstate"
+  scope      = azurerm_resource_group.tfstate.id
+  lock_level = "CanNotDelete"
+  notes      = "Protects remote state and the pipeline identity from accidental deletion"
+}
+
