@@ -69,3 +69,25 @@ resource "azurerm_role_assignment" "tfstate" {
   principal_id         = azurerm_user_assigned_identity.pipeline.principal_id
   principal_type       = "ServicePrincipal"
 }
+
+
+resource "azurerm_user_assigned_identity" "web" {
+  name                = "id-web"
+  resource_group_name = azurerm_resource_group.lab.name
+  location            = azurerm_resource_group.lab.location
+  tags                = merge(local.common_tags, { role = "web-identity" })
+}
+
+resource "azurerm_role_assignment" "kv_secrets_web" {
+  scope                = azurerm_resource_group.lab.id
+  role_definition_name = "Key Vault Secrets User"
+  principal_id         = azurerm_user_assigned_identity.web.principal_id
+  principal_type       = "ServicePrincipal"
+}
+
+resource "azurerm_role_assignment" "kv_certs_pipeline" {
+  scope                = azurerm_resource_group.lab.id
+  role_definition_name = "Key Vault Certificates Officer"
+  principal_id         = azurerm_user_assigned_identity.pipeline.principal_id
+  principal_type       = "ServicePrincipal"
+}
