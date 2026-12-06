@@ -91,3 +91,10 @@ resource "azurerm_role_assignment" "kv_certs_pipeline" {
   principal_id         = azurerm_user_assigned_identity.pipeline.principal_id
   principal_type       = "ServicePrincipal"
 }
+resource "azurerm_federated_identity_credential" "pipeline" {
+  name                      = "fic-sc-azure-lab-dev"
+  audience                  = ["api://AzureADTokenExchange"]
+  issuer                    = var.federation_issuer
+  user_assigned_identity_id = azurerm_user_assigned_identity.pipeline.id
+  subject                   = var.federation_subject
+}
