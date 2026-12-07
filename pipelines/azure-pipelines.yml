@@ -1,0 +1,36 @@
+trigger:
+  branches:
+    include:
+      - main
+  paths:
+    include:
+      - infra/**
+      - pipelines/**
+
+pr: none
+
+lockBehavior: runLatest
+
+variables:
+  terraformVersion: '1.17.2'
+  tflintVersion: '0.66.0'
+  checkovVersion: '3.4.14'
+  serviceConnection: 'sc-azure-lab-dev'
+  environmentName: 'lab-dev'
+  tfDir: '$(System.DefaultWorkingDirectory)/infra'
+  planFile: 'tfplan'
+
+pool:
+  vmImage: 'ubuntu-24.04'
+
+stages:
+  - stage: Validate
+    displayName: Validate (fmt, validate, tflint, checkov)
+
+  - stage: Plan
+    displayName: Plan
+    dependsOn: Validate
+
+  - stage: Apply
+    displayName: Apply (manual approval)
+    dependsOn: Plan
