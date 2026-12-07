@@ -7,7 +7,7 @@ secrets, and least-privilege **RBAC** scoped to a single resource group.
 
 **Tech stack:** Azure · Terraform · Azure DevOps (Repos, Pipelines) · Microsoft Entra ID · Linux
 
-![Architecture](docs/images/architecture.png)
+[![Architecture](docs/images/architecture.png)](docs/images/architecture.png)
 
 ## Repository structure
 
