@@ -1,0 +1,21 @@
+parameters:
+  - name: version
+    type: string
+  - name: directory
+    type: string
+
+steps:
+  - bash: |
+      set -euo pipefail
+      v='${{ parameters.version }}'
+      base="https://github.com/terraform-linters/tflint/releases/download/v${v}"
+      cd "$(Agent.TempDirectory)"
+      curl -fsSLO "${base}/tflint_linux_amd64.zip"
+      curl -fsSLO "${base}/checksums.txt"
+      sha256sum --check --ignore-missing checksums.txt
+      dest="$(Agent.ToolsDirectory)/tflint/${v}"
+      mkdir -p "${dest}"
+      unzip -o -q tflint_linux_amd64.zip -d "${dest}"
+      "${dest}/tflint" --version
+      "${dest}/tflint" --chdir='${{ parameters.directory }}' --format=compact
+    displayName: tflint ${{ parameters.version }}

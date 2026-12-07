@@ -1,0 +1,16 @@
+# scans one Terraform directory for security misconfigurations.
+parameters:
+  - name: version
+    type: string
+  - name: directory
+    type: string
+
+steps:
+  - bash: |
+      set -euo pipefail
+      venv="$(Agent.TempDirectory)/checkov"
+      python3 -m venv "${venv}"
+      "${venv}/bin/pip" install --quiet "checkov==${{ parameters.version }}"
+      "${venv}/bin/checkov" --version
+      "${venv}/bin/checkov" --directory '${{ parameters.directory }}' --framework terraform --compact --quiet
+    displayName: checkov ${{ parameters.version }}

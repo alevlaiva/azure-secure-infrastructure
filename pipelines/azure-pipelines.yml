@@ -26,6 +26,36 @@ pool:
 stages:
   - stage: Validate
     displayName: Validate (fmt, validate, tflint, checkov)
+    jobs:
+      - job: Validate
+        timeoutInMinutes: "20"
+        steps:
+          - checkout: self
+
+          - template: templates/install-terraform.yml
+            parameters:
+              version: $(terraformVersion)
+
+          - bash: terraform fmt -check -recursive -diff
+            displayName: terraform fmt -check
+
+          - bash: terraform init -backend=false -input=false -lockfile=readonly
+            displayName: terraform init (no backend)
+            workingDirectory: $(tfDir)
+
+          - bash: terraform validate
+            displayName: terraform validate
+            workingDirectory: $(tfDir)
+
+          - template: templates/run-tflint.yml
+            parameters:
+              version: $(tflintVersion)
+              directory: $(tfDir)
+
+          - template: templates/run-checkov.yml
+            parameters:
+              version: $(checkovVersion)
+              directory: $(tfDir)
 
   - stage: Plan
     displayName: Plan

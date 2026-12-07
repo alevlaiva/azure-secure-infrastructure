@@ -1,0 +1,21 @@
+parameters:
+  - name: version
+    type: string
+
+steps:
+  - bash: |
+      set -euo pipefail
+      v='${{ parameters.version }}'
+      base="https://releases.hashicorp.com/terraform/${v}"
+      cd "$(Agent.TempDirectory)"
+      curl -fsSLO "${base}/terraform_${v}_linux_amd64.zip"
+      curl -fsSLO "${base}/terraform_${v}_SHA256SUMS"
+      sha256sum --check --ignore-missing "terraform_${v}_SHA256SUMS"
+      dest="$(Agent.ToolsDirectory)/terraform/${v}"
+      mkdir -p "${dest}"
+      unzip -o -q "terraform_${v}_linux_amd64.zip" -d "${dest}"
+      echo "##vso[task.prependpath]${dest}"
+    displayName: Install Terraform ${{ parameters.version }}
+
+  - bash: terraform version
+    displayName: Show terraform version
