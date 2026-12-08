@@ -60,6 +60,35 @@ stages:
   - stage: Plan
     displayName: Plan
     dependsOn: Validate
+    jobs:
+      - job: Plan
+        timeoutInMinutes: "30"
+        steps:
+          - checkout: self
+          - template: templates/install-terraform.yml
+            parameters: 
+              version: $(terraformVersion)
+
+          - template: templates/terraform-azcli.yml
+            parameters:
+              name: tfplan
+              displayName: terraform init + plan
+              serviceConnection: ${{ variables.serviceConnection }}
+              workingDirectory: $(tfDir)
+              script: |
+                terraform init -input=false -lockfile=readonly
+                set +e
+                terraform plan -input=false -detailed-exitcode -out='$(planFile)'
+                rc=$?
+                set -e
+                if [ "$rc" -eq 1 ]; then exit 1; fi
+                if [ "$rc" -eq 2 ]; then changes=true; else changes=false; fi
+                echo "Plan has changes: ${changes}"
+                echo "##vso[task.setvariable variable=hasChanges;isOutput=true]${changes}"
+                
+          - publish: $(tfDir)/$(planFile)
+            artifact: tfplan
+            displayName: Publish saved plan
 
   - stage: Apply
     displayName: Apply (manual approval)
