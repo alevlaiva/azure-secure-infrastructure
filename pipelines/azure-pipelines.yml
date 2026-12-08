@@ -66,7 +66,7 @@ stages:
         steps:
           - checkout: self
           - template: templates/install-terraform.yml
-            parameters: 
+            parameters:
               version: $(terraformVersion)
 
           - template: templates/terraform-azcli.yml
@@ -85,7 +85,7 @@ stages:
                 if [ "$rc" -eq 2 ]; then changes=true; else changes=false; fi
                 echo "Plan has changes: ${changes}"
                 echo "##vso[task.setvariable variable=hasChanges;isOutput=true]${changes}"
-                
+
           - publish: $(tfDir)/$(planFile)
             artifact: tfplan
             displayName: Publish saved plan
@@ -93,3 +93,36 @@ stages:
   - stage: Apply
     displayName: Apply (manual approval)
     dependsOn: Plan
+    condition: >-
+      and(
+        succeeded(),
+        eq(variables['Build.SourceBranch'], 'refs/heads/main'),
+        eq(dependencies.Plan.outputs['Plan.tfplan.hasChanges'], 'true')
+      )
+    jobs:
+      - deployment: Apply
+        timeoutInMinutes: "30"
+        environment: ${{ variables.environmentName }}
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - checkout: self
+
+                - download: current
+                  artifact: tfplan
+                  displayName: Download saved plan
+
+                - template: templates/install-terraform.yml
+                  parameters:
+                    version: $(terraformVersion)
+
+                - template: templates/terraform-azcli.yml
+                  parameters:
+                    name: tfapply
+                    displayName: terraform init + apply
+                    serviceConnection: ${{ variables.serviceConnection }}
+                    workingDirectory: $(tfDir)
+                    script: |
+                      terraform init -input=false -lockfile=readonly
+                      terraform apply -input=false '$(Pipeline.Workspace)/tfplan/$(planFile)'
