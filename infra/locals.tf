@@ -1,5 +1,4 @@
 locals {
-  # tflint-ignore: terraform_unused_declarations
   common_tags = {
     "workload"    = "azure-secure-infra"
     "environment" = "dev"
