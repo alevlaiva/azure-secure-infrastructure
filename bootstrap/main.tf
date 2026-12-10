@@ -91,6 +91,13 @@ resource "azurerm_role_assignment" "kv_certs_pipeline" {
   principal_id         = azurerm_user_assigned_identity.pipeline.principal_id
   principal_type       = "ServicePrincipal"
 }
+
+resource "azurerm_role_assignment" "vm_administrator_login" {
+  scope                = azurerm_resource_group.lab.id
+  role_definition_name = "Virtual Machine Administrator Login"
+  principal_id         = data.azurerm_client_config.current.object_id
+  principal_type       = "User"
+}
 resource "azurerm_federated_identity_credential" "pipeline" {
   name                      = "fic-sc-azure-lab-dev"
   audience                  = ["api://AzureADTokenExchange"]
@@ -105,4 +112,10 @@ resource "azurerm_management_lock" "tfstate" {
   lock_level = "CanNotDelete"
   notes      = "Protects remote state and the pipeline identity from accidental deletion"
 }
-
+resource "azurerm_ssh_public_key" "lab" {
+  name                = "lab-dev-key"
+  resource_group_name = azurerm_resource_group.lab.name
+  location            = azurerm_resource_group.lab.location
+  public_key          = file(pathexpand("~/.ssh/azure-lab-breakglass.pub"))
+  tags                = merge(local.common_tags, { role = "public-ssh-key" })
+}
