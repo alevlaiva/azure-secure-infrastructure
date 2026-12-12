@@ -1,0 +1,54 @@
+#cloud-config
+# Rendered by Terraform templatefile(): vault_name and cert_name come from keyvault.tf
+package_upgrade: true
+packages:
+  - nginx
+
+write_files:
+  - path: /etc/nginx/sites-available/web
+    owner: root:root
+    permissions: "0644"
+    defer: true
+    content: |
+      server {
+        listen 443 ssl;
+        ssl_certificate     /var/lib/waagent/Microsoft.Azure.KeyVault.Store/${vault_name}.${cert_name}.pem;
+        ssl_certificate_key /var/lib/waagent/Microsoft.Azure.KeyVault.Store/${vault_name}.${cert_name}.keyid;
+        root  /var/www/html;
+        index index.html;
+        location / {
+          try_files $uri $uri/ =404;
+        }
+      }
+
+  - path: /etc/systemd/system/nginx-cert.path
+    owner: root:root
+    permissions: "0644"
+    content: |
+      [Unit]
+      Description=Watch Key Vault certificate store for changes
+      [Path]
+      PathChanged=/var/lib/waagent/Microsoft.Azure.KeyVault.Store
+      MakeDirectory=true
+      DirectoryMode=0700
+      [Install]
+      WantedBy=multi-user.target
+
+  - path: /etc/systemd/system/nginx-cert.service
+    owner: root:root
+    permissions: "0644"
+    content: |
+      [Unit]
+      Description=Test nginx config and reload with the current certificate
+      [Service]
+      Type=oneshot
+      ExecStartPre=/usr/sbin/nginx -t
+      ExecStart=/usr/bin/systemctl reload-or-restart nginx
+
+runcmd:
+  - rm -f /etc/nginx/sites-enabled/default
+  - ln -sf /etc/nginx/sites-available/web /etc/nginx/sites-enabled/web
+  - 'echo "<h1>Hello from $(hostname)</h1>" > /var/www/html/index.html'
+  - systemctl daemon-reload
+  - systemctl enable --now nginx-cert.path
+  - '[ -e /var/lib/waagent/Microsoft.Azure.KeyVault.Store/${vault_name}.${cert_name}.pem ] && systemctl start nginx-cert.service || true'

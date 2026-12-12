@@ -24,6 +24,10 @@ resource "azurerm_linux_virtual_machine" "web" {
   zone                            = each.value.zone
   admin_username                  = "admin-alex"
   disable_password_authentication = true
+  custom_data = base64encode(templatefile("${path.module}/cloud-init/web.yaml", {
+    vault_name = azurerm_key_vault.lab.name
+    cert_name  = azurerm_key_vault_certificate.lab.name
+  }))
   network_interface_ids = [
     azurerm_network_interface.web[each.key].id,
   ]
@@ -49,4 +53,39 @@ resource "azurerm_linux_virtual_machine" "web" {
     sku       = "server"
     version   = "latest"
   }
+
+  depends_on = [azurerm_network_interface_backend_address_pool_association.web, azurerm_lb_outbound_rule.lab]
+}
+
+resource "azurerm_virtual_machine_extension" "aad_login" {
+  for_each                   = local.web_vms
+  virtual_machine_id         = azurerm_linux_virtual_machine.web[each.key].id
+  name                       = "AADSSHLoginForLinux"
+  publisher                  = "Microsoft.Azure.ActiveDirectory"
+  type                       = "AADSSHLoginForLinux"
+  type_handler_version       = "1.0"
+  auto_upgrade_minor_version = true
+  tags                       = merge(local.common_tags, { role = "extension" })
+}
+
+resource "azurerm_virtual_machine_extension" "kv_cert" {
+  for_each                   = local.web_vms
+  virtual_machine_id         = azurerm_linux_virtual_machine.web[each.key].id
+  name                       = "KeyVaultForLinux"
+  publisher                  = "Microsoft.Azure.KeyVault"
+  type                       = "KeyVaultForLinux"
+  type_handler_version       = "4.0"
+  auto_upgrade_minor_version = true
+  tags                       = merge(local.common_tags, { role = "extension" })
+
+  settings = jsonencode({
+    secretsManagementSettings = {
+      pollingIntervalInS   = "3600"
+      observedCertificates = [{ url = azurerm_key_vault_certificate.lab.versionless_secret_id }]
+    }
+    authenticationSettings = {
+      msiEndpoint = "http://169.254.169.254/metadata/identity"
+      msiClientId = data.azurerm_user_assigned_identity.web.client_id
+    }
+  })
 }
