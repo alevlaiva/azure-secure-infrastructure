@@ -102,7 +102,7 @@ resource "azurerm_virtual_machine_extension" "azure_monitor" {
   virtual_machine_id        = azurerm_linux_virtual_machine.web[each.key].id
   name                      = "AzureMonitorLinuxAgent"
   type                      = "AzureMonitorLinuxAgent"
-  type_handler_version      = "1.0"
+  type_handler_version      = "1.46"
   automatic_upgrade_enabled = true
   publisher                 = "Microsoft.Azure.Monitor"
   tags                      = merge(local.common_tags, { role = "extension" })
