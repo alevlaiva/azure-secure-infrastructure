@@ -7,3 +7,17 @@ resource "azurerm_log_analytics_workspace" "lab" {
   local_authentication_enabled = false
   tags                         = merge(local.common_tags, { role = "logs" })
 }
+
+resource "azurerm_monitor_diagnostic_setting" "key_vault" {
+  name                       = "diagnostic-settings-to-LAW"
+  target_resource_id         = azurerm_key_vault.lab.id
+  log_analytics_workspace_id = azurerm_log_analytics_workspace.lab.id
+
+  enabled_log {
+    category = "AuditEvent"
+  }
+
+  enabled_metric {
+    category = "AllMetrics"
+  }
+}
