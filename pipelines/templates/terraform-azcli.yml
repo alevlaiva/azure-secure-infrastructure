@@ -38,3 +38,4 @@ steps:
       # Secret pipeline variables are not exported automatically. The provider
       # uses this token to request fresh OIDC ID tokens from Azure DevOps.
       SYSTEM_ACCESSTOKEN: $(System.AccessToken)
+      TF_VAR_alert_email: $(alertEmail)

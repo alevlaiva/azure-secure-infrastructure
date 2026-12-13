@@ -21,3 +21,78 @@ resource "azurerm_monitor_diagnostic_setting" "key_vault" {
     category = "AllMetrics"
   }
 }
+
+resource "azurerm_monitor_action_group" "lab" {
+  name                = "ag-lab-dev"
+  resource_group_name = data.azurerm_resource_group.lab.name
+  short_name          = "ag-lab-dev"
+  tags                = merge(local.common_tags, { role = "alerts" })
+
+  email_receiver {
+    name                    = "sendtoadmin"
+    email_address           = var.alert_email
+    use_common_alert_schema = true
+  }
+}
+
+# One web VM down: the site still serves from the other one (degraded).
+resource "azurerm_monitor_metric_alert" "health_probe" {
+  name                = "alert-lb-probe-lab-dev"
+  resource_group_name = data.azurerm_resource_group.lab.name
+  scopes              = [azurerm_lb.lab.id]
+  description         = "A web VM is failing the HTTPS health probe (per backend IP, 5-minute average below 95%)."
+  severity            = 2
+  tags                = merge(local.common_tags, { role = "alerts" })
+
+  criteria {
+    metric_namespace = "Microsoft.Network/loadBalancers"
+    metric_name      = "DipAvailability"
+    aggregation      = "Average"
+    operator         = "LessThan"
+    threshold        = 95
+
+    dimension {
+      name     = "BackendIPAddress"
+      operator = "Include"
+      values   = ["*"]
+    }
+  }
+
+  action {
+    action_group_id = azurerm_monitor_action_group.lab.id
+  }
+}
+
+# Both web VMs down: the load-balancing rule serves nothing (outage).
+resource "azurerm_monitor_metric_alert" "data_path" {
+  name                = "alert-lb-datapath-lab-dev"
+  resource_group_name = data.azurerm_resource_group.lab.name
+  scopes              = [azurerm_lb.lab.id]
+  description         = "The load-balancing rule is not serving traffic: no healthy web VM behind the frontend."
+  severity            = 0
+  tags                = merge(local.common_tags, { role = "alerts" })
+
+  criteria {
+    metric_namespace = "Microsoft.Network/loadBalancers"
+    metric_name      = "VipAvailability"
+    aggregation      = "Average"
+    operator         = "LessThanOrEqual"
+    threshold        = 0
+
+    dimension {
+      name     = "FrontendIPAddress"
+      operator = "Include"
+      values   = ["*"]
+    }
+
+    dimension {
+      name     = "FrontendPort"
+      operator = "Include"
+      values   = ["*"]
+    }
+  }
+
+  action {
+    action_group_id = azurerm_monitor_action_group.lab.id
+  }
+}
