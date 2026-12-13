@@ -96,3 +96,23 @@ resource "azurerm_monitor_metric_alert" "data_path" {
     action_group_id = azurerm_monitor_action_group.lab.id
   }
 }
+
+resource "azurerm_virtual_machine_extension" "azure_monitor" {
+  for_each                  = local.web_vms
+  virtual_machine_id        = azurerm_linux_virtual_machine.web[each.key].id
+  name                      = "AzureMonitorLinuxAgent"
+  type                      = "AzureMonitorLinuxAgent"
+  type_handler_version      = "1.0"
+  automatic_upgrade_enabled = true
+  publisher                 = "Microsoft.Azure.Monitor"
+  tags                      = merge(local.common_tags, { role = "extension" })
+
+  settings = jsonencode({
+    authentication = {
+      managedIdentity = {
+        "identifier-name"  = "mi_res_id"
+        "identifier-value" = data.azurerm_user_assigned_identity.web.id
+      }
+    }
+  })
+}
