@@ -116,3 +116,22 @@ resource "azurerm_virtual_machine_extension" "azure_monitor" {
     }
   })
 }
+
+resource "azurerm_monitor_activity_log_alert" "roles" {
+  name                = "alert-rbac-write-lab-dev"
+  resource_group_name = data.azurerm_resource_group.lab.name
+  location            = "global"
+  scopes              = [data.azurerm_resource_group.lab.id]
+  description         = "Role creations are only expected via bootstrap so anything else must be investigated."
+  tags                = merge(local.common_tags, { role = "alerts" })
+
+  criteria {
+    operation_name = "Microsoft.Authorization/roleAssignments/write"
+    category       = "Administrative"
+    status         = "Succeeded"
+  }
+
+  action {
+    action_group_id = azurerm_monitor_action_group.lab.id
+  }
+}
