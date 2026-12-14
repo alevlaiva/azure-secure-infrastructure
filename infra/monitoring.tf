@@ -191,3 +191,24 @@ resource "azurerm_monitor_data_collection_rule_association" "dcr_vms" {
   data_collection_rule_id = azurerm_monitor_data_collection_rule.vms.id
   name                    = "dcra-${each.key}"
 }
+
+resource "azurerm_monitor_activity_log_alert" "lb_status" {
+  name                = "alert-lb-health-lab-dev"
+  resource_group_name = data.azurerm_resource_group.lab.name
+  location            = "global"
+  scopes              = [azurerm_lb.lab.id]
+  description         = "This alert will monitor the load balancer, when it degrades or is unavailable it fires."
+  tags                = merge(local.common_tags, { role = "alerts" })
+
+  criteria {
+    category = "ResourceHealth"
+
+    resource_health {
+      current = ["Degraded", "Unavailable"]
+    }
+  }
+
+  action {
+    action_group_id = azurerm_monitor_action_group.lab.id
+  }
+}
