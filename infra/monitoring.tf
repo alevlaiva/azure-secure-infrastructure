@@ -135,3 +135,59 @@ resource "azurerm_monitor_activity_log_alert" "roles" {
     action_group_id = azurerm_monitor_action_group.lab.id
   }
 }
+
+resource "azurerm_monitor_data_collection_rule" "vms" {
+  name                = "dcr-web-lab-dev"
+  location            = data.azurerm_resource_group.lab.location
+  description         = " auth logs for SSH/sudo auditing, system warnings, and CPU/RAM/disk/load."
+  kind                = "Linux"
+  tags                = merge(local.common_tags, { role = "monitoring" })
+  resource_group_name = data.azurerm_resource_group.lab.name
+
+  destinations {
+    log_analytics {
+      workspace_resource_id = azurerm_log_analytics_workspace.lab.id
+      name                  = "law-lab-dev"
+    }
+  }
+
+  data_sources {
+    syslog {
+      facility_names = ["auth", "authpriv"]
+      log_levels     = ["Info", "Notice", "Warning", "Error", "Critical", "Alert", "Emergency"]
+      name           = "vms-datasource-syslog-auth"
+      streams        = ["Microsoft-Syslog"]
+    }
+
+    syslog {
+      facility_names = ["daemon", "kern", "syslog"]
+      log_levels     = ["Warning", "Error", "Critical", "Alert", "Emergency"]
+      name           = "vms-datasource-syslog-system"
+      streams        = ["Microsoft-Syslog"]
+    }
+
+    performance_counter {
+      name                          = "performance-counter-vms"
+      streams                       = ["Microsoft-Perf"]
+      sampling_frequency_in_seconds = 60
+      counter_specifiers = [
+        "Processor(*)\\% Processor Time",
+        "Memory(*)\\% Used Memory",
+        "Logical Disk(*)\\% Used Space",
+        "System(*)\\Load1",
+      ]
+    }
+  }
+
+  data_flow {
+    streams      = ["Microsoft-Syslog", "Microsoft-Perf"]
+    destinations = ["law-lab-dev"]
+  }
+}
+
+resource "azurerm_monitor_data_collection_rule_association" "dcr_vms" {
+  for_each                = local.web_vms
+  target_resource_id      = azurerm_linux_virtual_machine.web[each.key].id
+  data_collection_rule_id = azurerm_monitor_data_collection_rule.vms.id
+  name                    = "dcra-${each.key}"
+}
