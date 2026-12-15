@@ -119,3 +119,17 @@ resource "azurerm_ssh_public_key" "lab" {
   public_key          = file(pathexpand("~/.ssh/azure-lab-breakglass.pub"))
   tags                = merge(local.common_tags, { role = "public-ssh-key" })
 }
+
+resource "azurerm_user_assigned_identity" "logic_app" {
+  name                = "id-logic"
+  resource_group_name = azurerm_resource_group.lab.name
+  location            = azurerm_resource_group.lab.location
+  tags                = merge(local.common_tags, { role = "logic-identity" })
+}
+
+resource "azurerm_role_assignment" "logic_app" {
+  scope                = azurerm_resource_group.lab.id
+  role_definition_name = "Key Vault Secrets User"
+  principal_id         = azurerm_user_assigned_identity.logic_app.principal_id
+  principal_type       = "ServicePrincipal"
+}
