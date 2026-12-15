@@ -33,6 +33,13 @@ resource "azurerm_monitor_action_group" "lab" {
     email_address           = var.alert_email
     use_common_alert_schema = true
   }
+
+  logic_app_receiver {
+    name                    = "slack"
+    callback_url            = azurerm_logic_app_trigger_http_request.slack.callback_url
+    resource_id             = azurerm_logic_app_workflow.slack.id
+    use_common_alert_schema = true
+  }
 }
 
 # One web VM down: the site still serves from the other one (degraded).
