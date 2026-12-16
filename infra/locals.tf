@@ -11,8 +11,8 @@ locals {
 ## Virtual Machines
 locals {
   web_vms = {
-    "web-01" = { zone = "1" }
-    "web-02" = { zone = "3" }
+    "web-01" = { zone = "1", patch_start = "2026-12-17 01:00", patch_recur = "Week Saturday" }
+    "web-02" = { zone = "3", patch_start = "2026-12-17 01:00", patch_recur = "Week Sunday" }
   }
 }
 

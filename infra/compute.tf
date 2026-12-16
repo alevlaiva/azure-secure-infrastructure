@@ -18,12 +18,17 @@ resource "azurerm_linux_virtual_machine" "web" {
   for_each = local.web_vms
   name     = "vm-${each.key}"
 
-  resource_group_name             = data.azurerm_resource_group.lab.name
-  location                        = data.azurerm_resource_group.lab.location
-  size                            = "Standard_B2ls_v2"
-  zone                            = each.value.zone
-  admin_username                  = "admin-alex"
-  disable_password_authentication = true
+  resource_group_name                                    = data.azurerm_resource_group.lab.name
+  location                                               = data.azurerm_resource_group.lab.location
+  size                                                   = "Standard_B2ls_v2"
+  zone                                                   = each.value.zone
+  admin_username                                         = "admin-alex"
+  disable_password_authentication                        = true
+  patch_mode                                             = "AutomaticByPlatform"
+  patch_assessment_mode                                  = "AutomaticByPlatform"
+  bypass_platform_safety_checks_on_user_schedule_enabled = true
+
+
   custom_data = base64encode(templatefile("${path.module}/cloud-init/web.yaml", {
     vault_name = azurerm_key_vault.lab.name
     cert_name  = azurerm_key_vault_certificate.lab.name
