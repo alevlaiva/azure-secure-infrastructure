@@ -15,6 +15,10 @@ resource "azurerm_key_vault" "lab" {
   public_network_access_enabled = true
   sku_name                      = "standard"
   tags                          = merge(local.common_tags, { role = "protect-secrets" })
+
+  lifecycle {
+    prevent_destroy = true
+  }
 }
 
 resource "azurerm_key_vault_certificate" "lab" {
@@ -58,5 +62,9 @@ resource "azurerm_key_vault_certificate" "lab" {
       subject            = "CN=Alexander-dev-lab"
       validity_in_months = 12
     }
+  }
+
+  lifecycle {
+    prevent_destroy = true
   }
 }
