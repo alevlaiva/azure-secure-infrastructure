@@ -16,6 +16,7 @@ steps:
       dest="$(Agent.ToolsDirectory)/tflint/${v}"
       mkdir -p "${dest}"
       unzip -o -q tflint_linux_amd64.zip -d "${dest}"
-      "${dest}/tflint" --version
+      "${dest}/tflint" --init --chdir='${{ parameters.directory }}'
+      "${dest}/tflint" --version --chdir='${{ parameters.directory }}'
       "${dest}/tflint" --chdir='${{ parameters.directory }}' --format=compact
     displayName: tflint ${{ parameters.version }}
